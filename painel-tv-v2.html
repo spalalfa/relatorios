@@ -317,6 +317,8 @@ body.presentation-active .presentation-slide{min-height:calc(100vh - 225px)}
     <button class="btn" id="fullscreenBtn" onclick="toggleFullscreen()">⛶ Tela cheia</button>
   </div>
 </header>
+<section class="tv-si-promo"><div class="tv-si-icon">SI</div><div class="tv-si-copy"><b>Conheça o Salário Inteligente</b><span>Controle salário, despesas, horas extras, veículos e metas em um só lugar.</span></div><div class="tv-si-preview"><span>Saldo</span><b>R$ 3.482,90</b><i>Receitas · Despesas · Planejamento</i></div><a href="https://campanahd.github.io/salario-inteligente/" target="_blank" rel="noopener noreferrer">Conhecer <strong>↗</strong></a></section>
+<style>.tv-si-promo{display:flex;align-items:center;gap:13px;margin:12px 0 16px;padding:12px 15px;border:1px solid #344760;border-radius:13px;background:linear-gradient(100deg,#17263a,#101b2b);color:#eaf1fa}.tv-si-icon{width:37px;height:37px;display:grid;place-items:center;flex:none;border-radius:11px;background:#79adf3;color:#10213a;font-size:13px;font-weight:1000}.tv-si-copy{display:grid;gap:3px;min-width:0}.tv-si-copy b{font-size:12px}.tv-si-copy span{font-size:10px;color:#aebbd0}.tv-si-preview{margin-left:auto;padding:7px 11px;border-radius:9px;background:#0b1421;border:1px solid #2c3d54;min-width:145px}.tv-si-preview span,.tv-si-preview i{display:block;font-size:8px;color:#9eafc5;font-style:normal}.tv-si-preview b{display:block;font-size:13px;margin:2px 0;color:#fff}.tv-si-promo>a{padding:9px 12px;border-radius:8px;background:#78aefb;color:#0c1b30;font-size:10px;font-weight:900;text-decoration:none;white-space:nowrap}.tv-si-promo>a:hover{background:#a8ceff}@media(max-width:700px){.tv-si-promo{flex-wrap:wrap}.tv-si-copy{flex:1}.tv-si-preview{margin-left:50px}.tv-si-promo>a{margin-left:auto}}</style>
 
 <main>
   <section class="toolbar">
@@ -335,6 +337,7 @@ body.presentation-active .presentation-slide{min-height:calc(100vh - 225px)}
       <button class="btn" id="historyBtn" onclick="toggleHistory()">🕘 Histórico<span class="count-pill" id="historyBadge" hidden>0</span></button>
       <button class="btn" id="soundBtn" onclick="toggleAlerts()">🔔 Alertas</button>
       <a class="btn reports" href="https://spalalfa.github.io/relatorios/" target="_blank" rel="noopener noreferrer">📄 Relatórios SPAL ↗</a>
+      <button class="btn reports" type="button" onclick="openCollectionReports()">📊 Relatórios de coletas</button>
       <div class="presentation-controls" id="presentationControls">
         <button class="btn" onclick="previousSlide()">←</button>
         <button class="btn" id="pauseBtn" onclick="togglePause()">Ⅱ Pausar</button>
@@ -385,6 +388,72 @@ body.presentation-active .presentation-slide{min-height:calc(100vh - 225px)}
   </div>
   <div class="hd-list" id="historyList"></div>
 </aside>
+
+
+<style>
+#collectionReportModal{display:none;position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.78);backdrop-filter:blur(8px);padding:22px;overflow:auto}
+#collectionReportModal.open{display:block}
+.cr-panel{width:min(1120px,100%);margin:3vh auto;background:#0d1118;border:1px solid #293343;border-radius:18px;box-shadow:0 24px 80px #000b;overflow:hidden}
+.cr-head{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:18px 22px;border-bottom:1px solid #222a36}
+.cr-head h2{font-size:18px;margin:0}.cr-head p{margin:5px 0 0;color:#8d98a8;font-size:12px}
+.cr-content{padding:20px}
+.cr-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.cr-filters label{display:grid;gap:6px;color:#9aa6b7;font-size:11px;font-weight:800}
+.cr-filters input,.cr-filters select{min-width:0;width:100%;padding:10px;border-radius:9px;border:1px solid #303a49;background:#151b25;color:#f5f7fa;color-scheme:dark}
+.cr-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
+.cr-kpi{padding:13px;border:1px solid #273140;background:#101620;border-radius:12px;min-width:0}
+.cr-kpi span{display:block;color:#8d98a8;font-size:11px}.cr-kpi strong{display:block;font-size:22px;margin-top:5px;overflow-wrap:anywhere}
+.cr-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.cr-card{padding:15px;border:1px solid #273140;background:#101620;border-radius:12px;min-width:0}
+.cr-card h3{margin:0 0 12px;font-size:13px}
+.cr-bars{display:grid;gap:9px}.cr-bar-row{display:grid;grid-template-columns:minmax(90px,1fr) 2fr auto;gap:9px;align-items:center;font-size:11px}
+.cr-bar-track{height:8px;background:#222b38;border-radius:99px;overflow:hidden}.cr-bar-track i{display:block;height:100%;background:#4e9cff;border-radius:99px}
+.cr-bar-row b{font-variant-numeric:tabular-nums}
+.cr-table-wrap{overflow:auto;margin-top:14px}
+.cr-table{width:100%;border-collapse:collapse;font-size:11px;white-space:nowrap}
+.cr-table th,.cr-table td{padding:9px 10px;border-bottom:1px solid #242d39;text-align:left}
+.cr-table th{color:#8d98a8;font-weight:800}
+.cr-note{color:#8d98a8;font-size:11px;line-height:1.5;margin-top:12px}
+.cr-close{font-size:20px;line-height:1;padding:6px 10px}
+.cr-filters-advanced{grid-template-columns:repeat(3,minmax(0,1fr))}.cr-filters-advanced button{align-self:end;min-height:38px}.cr-card h3{display:flex;align-items:center;justify-content:space-between}.cr-grid{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:900px){.cr-filters-advanced{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){#collectionReportModal{padding:8px}.cr-panel{margin:1vh auto}.cr-content{padding:13px}.cr-filters{grid-template-columns:1fr 1fr}.cr-summary{grid-template-columns:1fr 1fr}.cr-grid{grid-template-columns:1fr}.cr-kpi strong{font-size:19px}}
+</style>
+
+
+<div id="collectionReportModal" role="dialog" aria-modal="true" aria-labelledby="crTitle" onclick="if(event.target===this)closeCollectionReports()">
+ <section class="cr-panel">
+  <header class="cr-head">
+   <div><h2 id="crTitle">📊 Relatórios de coletas</h2><p>Histórico, frequência e evolução do volume por cliente</p></div>
+   <button class="btn cr-close" onclick="closeCollectionReports()" aria-label="Fechar">×</button>
+  </header>
+  <div class="cr-content">
+   <div class="cr-filters cr-filters-advanced">
+    <label>Cliente<select id="crClient" onchange="renderCollectionReport()"><option value="">Todos os clientes</option></select></label>
+    <label>Motorista<select id="crDriver" onchange="renderCollectionReport()"><option value="">Todos os motoristas</option></select></label>
+    <label>Ajudante<select id="crHelper" onchange="renderCollectionReport()"><option value="">Todos os ajudantes</option></select></label>
+    <label>Região<select id="crRegion" onchange="renderCollectionReport()"><option value="">Todas as regiões</option></select></label>
+    <label>Status<select id="crStatusFilter" onchange="renderCollectionReport()"><option value="">Todos os status</option><option value="feita">Feitas</option><option value="pendente">Pendentes</option><option value="nao_feita">Não feitas</option></select></label>
+    <label>Unidade<select id="crUnit" onchange="renderCollectionReport()"><option value="">Todas as unidades</option></select></label>
+    <label>De<input type="date" id="crStart" onchange="loadCollectionReport()"></label>
+    <label>Até<input type="date" id="crEnd" onchange="loadCollectionReport()"></label>
+    <label>Classificar por<select id="crSort" onchange="renderCollectionReport()"><option value="date_desc">Data: mais recente</option><option value="date_asc">Data: mais antiga</option><option value="client_asc">Cliente: A–Z</option><option value="quantity_desc">Maior quantidade</option><option value="weight_desc">Maior peso</option><option value="driver_asc">Motorista: A–Z</option></select></label>
+    <button class="btn" type="button" onclick="resetCollectionReportFilters()">Limpar filtros</button>
+   </div>
+   <div id="crStatus" class="cr-note">Carregando histórico de coletas…</div>
+   <div id="crReport" hidden>
+    <div class="cr-summary" id="crKpis"></div>
+    <div class="cr-grid">
+     <div class="cr-card"><h3>Coletas por mês</h3><div class="cr-bars" id="crMonths"></div></div>
+     <div class="cr-card"><h3>Dias da semana com mais pedidos</h3><div class="cr-bars" id="crWeekdays"></div></div>
+     <div class="cr-card"><h3>Quantidade por unidade</h3><div class="cr-bars" id="crUnits"></div></div>
+     <div class="cr-card"><h3>Coletas por motorista</h3><div class="cr-bars" id="crDrivers"></div></div>
+     <div class="cr-card"><h3>Coletas por região</h3><div class="cr-bars" id="crRegions"></div></div>
+    </div>
+    <div class="cr-card" style="margin-top:14px"><h3>Histórico do cliente</h3><div class="cr-table-wrap"><table class="cr-table"><thead><tr><th>Data</th><th>Cliente</th><th>Região</th><th>Motorista</th><th>Ajudante</th><th>Quantidade</th><th>Unidade</th><th>Peso</th><th>Status</th></tr></thead><tbody id="crRows"></tbody></table></div></div>
+    <p class="cr-note">A quantidade é identificada após a vírgula. O peso é identificado após o hífen. Ex.: “Server Quimica, 343 volumes - 2345 kg”. Registros sem quantidade ou peso numérico entram na contagem de coletas, mas não nesses totais.</p>
+   </div>
+  </div>
+ </section>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" onerror="this.onerror=null;this.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1281,6 +1350,57 @@ window.addEventListener("resize",()=>{
   if(presentationMode) renderPresentation();
 });
 
+
+// ============================================================
+// RELATÓRIOS ANALÍTICOS DE COLETAS
+// ============================================================
+let collectionReportRows = [];
+const crFmt = n => Number(n||0).toLocaleString("pt-BR",{maximumFractionDigits:2});
+const crEscape = v => String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function parseCollectionLabel(raw){
+ const value=String(raw||"").trim(), parts=value.split(",");
+ const client=(parts[0]||"").trim()||"Cliente não identificado", detail=parts.slice(1).join(",").trim();
+ const qtyMatch=detail.match(/(?:^|\s)([\d.]+(?:,[\d]+)?|[\d,]+(?:\.[\d]+)?)\s*([a-zA-ZÀ-ÿ]+)?/);
+ let quantity=null,unit="";
+ if(qtyMatch){let token=qtyMatch[1];token=token.includes(",")&&token.includes(".")?token.replace(/\./g,"").replace(",","."):token.replace(",",".");let n=Number(token);if(Number.isFinite(n)){quantity=n;unit=(qtyMatch[2]||"unidades").toLowerCase();}}
+ const weightMatch=detail.match(/-\s*([\d.]+(?:,[\d]+)?|[\d,]+(?:\.[\d]+)?)\s*(kg|quilo[s]?|ton(?:elada)?s?)?/i);
+ let weight=null;if(weightMatch){let token=weightMatch[1];token=token.includes(",")&&token.includes(".")?token.replace(/\./g,"").replace(",","."):token.replace(",",".");let n=Number(token);if(Number.isFinite(n))weight=n*(/^ton/i.test(weightMatch[2]||"")?1000:1);}
+ return {client,quantity,unit,weight};
+}
+function openCollectionReports(){
+ $("collectionReportModal").classList.add("open");document.body.style.overflow="hidden";
+ const end=todayISO(),start=new Date();start.setDate(start.getDate()-89);$("crStart").value=start.toISOString().slice(0,10);$("crEnd").value=end;loadCollectionReport();
+}
+function closeCollectionReports(){$("collectionReportModal").classList.remove("open");document.body.style.overflow="";}
+function resetCollectionReportFilters(){["crClient","crDriver","crHelper","crRegion","crStatusFilter","crUnit"].forEach(id=>$(id).value="");$("crSort").value="date_desc";renderCollectionReport();}
+async function loadCollectionReport(){
+ const start=$("crStart").value,end=$("crEnd").value;if(!start||!end||start>end){$("crStatus").textContent="Informe um período válido.";return;}
+ $("crStatus").textContent="Buscando coletas, escalas e equipes no período…";$("crReport").hidden=true;
+ try{
+  let all=[],from=0,step=1000;while(true){const {data,error}=await db.from("spal_coletas").select("*").gte("data_coleta",start).lte("data_coleta",end).order("data_coleta",{ascending:false}).range(from,from+step-1);if(error)throw error;all=all.concat(data||[]);if(!data||data.length<step)break;from+=step;}
+  let schedules=[];from=0;while(true){const {data,error}=await db.from("spal_motoristas_dia").select("*").gte("data",start).lte("data",end).range(from,from+step-1);if(error)break;schedules=schedules.concat(data||[]);if(!data||data.length<step)break;from+=step;}
+  const [driverRes,regionRes]=await Promise.all([db.from("spal_motoristas").select("id,nome"),db.from("spal_regioes").select("id,nome")]);
+  const drivers=driverRes.data||[],regions=regionRes.data||[],dmap={},rmap={};drivers.forEach(x=>dmap[x.id]=x.nome);regions.forEach(x=>rmap[x.id]=x.nome);
+  const smap={};schedules.forEach(x=>smap[String(x.data)+"|"+String(x.regiao_id)] = x);
+  collectionReportRows=all.map(row=>{const parsed=parseCollectionLabel(row.nome),sc=smap[String(row.data_coleta)+"|"+String(row.regiao_id)]||{};return {...row,...parsed,regionName:rmap[row.regiao_id]||"",driverName:dmap[sc.motorista_id]||"Não definido",helperName:dmap[sc.ajudante_id]||"Não definido"};});
+  const fill=(id,values,first)=>{const el=$(id),old=el.value;el.innerHTML='<option value="">'+first+'</option>'+[...new Set(values.filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR")).map(v=>'<option value="'+crEscape(v)+'">'+crEscape(v)+'</option>').join("");if([...el.options].some(o=>o.value===old))el.value=old;};
+  fill("crClient",collectionReportRows.map(x=>x.client),"Todos os clientes");fill("crDriver",collectionReportRows.map(x=>x.driverName).filter(x=>x!=="Não definido"),"Todos os motoristas");fill("crHelper",collectionReportRows.map(x=>x.helperName).filter(x=>x!=="Não definido"),"Todos os ajudantes");fill("crRegion",collectionReportRows.map(x=>x.regionName),"Todas as regiões");fill("crUnit",collectionReportRows.map(x=>x.unit),"Todas as unidades");
+  $("crStatus").textContent=all.length+" coletas encontradas entre "+new Date(start+"T12:00:00").toLocaleDateString("pt-BR")+" e "+new Date(end+"T12:00:00").toLocaleDateString("pt-BR")+". Dias sem escala permanecem como ‘Não definido’.";renderCollectionReport();
+ }catch(err){console.error("Relatórios de coletas:",err);$("crStatus").textContent="Não foi possível carregar os relatórios: "+(err.message||err);}
+}
+function renderCollectionReport(){
+ const val=id=>$(id)?.value||"";let rows=collectionReportRows.filter(r=>(!val("crClient")||r.client===val("crClient"))&&(!val("crDriver")||r.driverName===val("crDriver"))&&(!val("crHelper")||r.helperName===val("crHelper"))&&(!val("crRegion")||r.regionName===val("crRegion"))&&(!val("crStatusFilter")||r.status===val("crStatusFilter"))&&(!val("crUnit")||r.unit===val("crUnit")));
+ const sort=val("crSort");rows.sort((a,b)=>sort==="date_asc"?String(a.data_coleta).localeCompare(String(b.data_coleta)):sort==="client_asc"?a.client.localeCompare(b.client,"pt-BR"):sort==="quantity_desc"?(b.quantity||0)-(a.quantity||0):sort==="weight_desc"?(b.weight||0)-(a.weight||0):sort==="driver_asc"?a.driverName.localeCompare(b.driverName,"pt-BR"):String(b.data_coleta).localeCompare(String(a.data_coleta)));
+ $("crReport").hidden=false;const qtyRows=rows.filter(r=>r.quantity!==null),weightRows=rows.filter(r=>r.weight!==null),qtyByUnit={};qtyRows.forEach(r=>qtyByUnit[r.unit||"unidades"]=(qtyByUnit[r.unit||"unidades"]||0)+r.quantity);const totalWeight=weightRows.reduce((a,r)=>a+r.weight,0);
+ const dates=new Set(rows.map(r=>r.data_coleta)),weekdayNames=["Domingo","Segunda","Terça","Quarta","Quinta","Sexta","Sábado"],days=rows.map(r=>new Date(r.data_coleta+"T12:00:00").getDay()),weekdayCounts=weekdayNames.map((name,i)=>({name,count:days.filter(d=>d===i).length})).sort((a,b)=>b.count-a.count);
+ const months={};rows.forEach(r=>{const k=String(r.data_coleta||"").slice(0,7);if(k)months[k]=(months[k]||0)+1;});const monthList=Object.entries(months).sort((a,b)=>a[0].localeCompare(b[0])).slice(-12),lastTwo=monthList.slice(-2),trend=lastTwo.length===2?lastTwo[1][1]-lastTwo[0][1]:null;
+ const countMap=(key)=>{const m={};rows.forEach(r=>{const k=r[key]||"Não definido";m[k]=(m[k]||0)+1;});return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,12);};
+ $("crKpis").innerHTML=[["Coletas",rows.length],["Dias com coleta",dates.size],["Quantidades",Object.entries(qtyByUnit).length?Object.entries(qtyByUnit).map(([u,n])=>crFmt(n)+" "+u).join(" · "):"—"],["Peso somado",crFmt(totalWeight)+" kg"],["Motoristas identificados",new Set(rows.filter(r=>r.driverName!=="Não definido").map(r=>r.driverName)).size],["Variação entre meses",trend===null?"Sem comparação":(trend>0?"↑ ":trend<0?"↓ ":"=")+Math.abs(trend)+" coletas"]].map(([l,v])=>'<div class="cr-kpi"><span>'+l+'</span><strong>'+v+'</strong></div>').join("");
+ const bars=(id,list)=>{const max=Math.max(1,...list.map(x=>x[1]));$(id).innerHTML=list.length?list.map(([name,n])=>'<div class="cr-bar-row"><span title="'+crEscape(name)+'">'+crEscape(name)+'</span><div class="cr-bar-track"><i style="width:'+(n/max*100)+'%"></i></div><b>'+crFmt(n)+'</b></div>').join(""):'<span class="cr-note">Sem dados no período.</span>';};
+ bars("crMonths",monthList.map(([m,n])=>[m.split("-").reverse().join("/"),n]));bars("crWeekdays",weekdayCounts.map(x=>[x.name,x.count]));bars("crUnits",Object.entries(qtyByUnit).sort((a,b)=>b[1]-a[1]));bars("crDrivers",countMap("driverName"));bars("crRegions",countMap("regionName"));
+ $("crRows").innerHTML=rows.map(r=>'<tr><td>'+new Date(r.data_coleta+"T12:00:00").toLocaleDateString("pt-BR")+'</td><td>'+crEscape(r.client)+'</td><td>'+crEscape(r.regionName||"—")+'</td><td>'+crEscape(r.driverName)+'</td><td>'+crEscape(r.helperName)+'</td><td>'+(r.quantity===null?"—":crFmt(r.quantity))+'</td><td>'+crEscape(r.unit||"—")+'</td><td>'+(r.weight===null?"—":crFmt(r.weight)+" kg")+'</td><td>'+crEscape(r.status||"—")+'</td></tr>').join("")||'<tr><td colspan="9">Nenhuma coleta encontrada.</td></tr>';
+}
+
 (async()=>{
   selectedDate=todayISO();
   $("presentationDate").value=selectedDate;
@@ -1296,5 +1416,6 @@ window.addEventListener("resize",()=>{
   }
 })();
 </script>
+
 </body>
 </html>

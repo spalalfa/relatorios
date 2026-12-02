@@ -1465,6 +1465,8 @@
         0 selecionadas
     </span>
 
+    <button type="button" class="btn btn-success btn-small" id="btnConcluirPendentesAntigas">✓ Concluir pendentes de dias anteriores</button>
+
 
     <button
         type="button"
@@ -1503,14 +1505,6 @@
 
 </div>
 
-
-                        <div class="panel">
-                            <div class="table-wrap" id="adminCollectionsTable">
-                                <div class="empty">
-                                    Carregando...
-                                </div>
-                            </div>
-                        </div>
 
                     </section>
 
@@ -1780,10 +1774,16 @@
                                         </select>
                                     </div>
 
+                                    <div class="field">
+                                        <label>Ajudante</label>
+                                        <select id="scheduleHelper"><option value="">Sem ajudante</option></select>
+                                    </div>
+
                                 </div>
 
                                 <div class="form-actions">
 
+                                    <button type="button" class="btn" id="saveDefaultTeamBtn">☆ Salvar equipe como padrão desta região</button>
                                     <button type="submit" class="btn btn-primary">
                                         Salvar escala
                                     </button>
@@ -3058,6 +3058,14 @@ async function enviarColetasSelecionadasWhatsApp() {
                 }
 
             });
+
+            const helperSelect = $("scheduleHelper");
+            if (helperSelect) {
+                const currentHelper = helperSelect.value;
+                helperSelect.innerHTML = '<option value="">Sem ajudante</option>';
+                drivers.forEach(driver => helperSelect.insertAdjacentHTML("beforeend", `<option value="${driver.id}">${escapeHtml(driver.nome)}</option>`));
+                if ([...helperSelect.options].some(o => o.value === currentHelper)) helperSelect.value = currentHelper;
+            }
         }
 
 
@@ -3722,6 +3730,22 @@ async function enviarColetasSelecionadasWhatsApp() {
             "error"
         );
     }
+}
+
+async function concluirPendentesDiasAnteriores(){
+ if(!(await requireAdmin()))return;
+ const cutoff=today();
+ const ok=confirm("Marcar como FEITAS todas as coletas PENDENTES anteriores a hoje?\n\nAs coletas de hoje serão preservadas.");if(!ok)return;
+ const btn=$("btnConcluirPendentesAntigas");if(btn){btn.disabled=true;btn.textContent="Processando…";}
+ try{
+  let ids=[],from=0,step=500;
+  while(true){const {data,error}=await db.from("spal_coletas").select("id").eq("status","pendente").lt("data_coleta",cutoff).order("data_coleta",{ascending:true}).range(from,from+step-1);if(error)throw error;ids=ids.concat((data||[]).map(x=>x.id));if(!data||data.length<step)break;from+=step;}
+  if(!ids.length){showToast("Não há coletas pendentes de dias anteriores.","success");return;}
+  for(let i=0;i<ids.length;i+=100){const chunk=ids.slice(i,i+100);const {error}=await db.from("spal_coletas").update({status:"feita",atualizado_em:new Date().toISOString()}).in("id",chunk);if(error)throw error;}
+  showToast(ids.length+" coleta(s) antiga(s) marcada(s) como feitas. As de hoje não foram alteradas.","success");
+  await loadAdminCollections();await loadPublicData();
+ }catch(err){console.error(err);showToast("Falha ao concluir pendentes: "+(err.message||err),"error");}
+ finally{if(btn){btn.disabled=false;btn.textContent="✓ Concluir pendentes de dias anteriores";}}
 }
 
 /* ============================================================
@@ -5617,6 +5641,24 @@ function getColetasFiltradasAtuais() {
            ESCALA MOTORISTA / REGIÃO
         ============================================================ */
 
+        const DEFAULT_TEAM_KEY = "spal_spal_default_teams_v1";
+        function readDefaultTeams(){try{return JSON.parse(localStorage.getItem(DEFAULT_TEAM_KEY)||"{}");}catch(_){return {};}}
+        function saveDefaultTeamForRegion(){
+            const regionId=$("scheduleRegion").value,driverId=$("scheduleDriver").value,helperId=$("scheduleHelper")?.value||"";
+            if(!regionId||!driverId){showToast("Selecione a região e o motorista para salvar a equipe padrão.","error");return;}
+            const map=readDefaultTeams();map[regionId]={driverId,helperId};localStorage.setItem(DEFAULT_TEAM_KEY,JSON.stringify(map));
+            showToast("Equipe padrão salva neste navegador. Ela será sugerida ao escolher esta região.","success");
+        }
+        function applyDefaultTeamForRegion(){
+            const regionId=$("scheduleRegion")?.value;if(!regionId)return;
+            const existing=schedules.find(x=>String(x.regiao_id)===String(regionId)&&x.data===$("scheduleDate").value);
+            if(existing){$("scheduleDriver").value=existing.motorista_id||"";if($("scheduleHelper"))$("scheduleHelper").value=existing.ajudante_id||"";return;}
+            const team=readDefaultTeams()[regionId];if(team){$("scheduleDriver").value=team.driverId||"";if($("scheduleHelper"))$("scheduleHelper").value=team.helperId||"";}
+        }
+        const saveDefaultTeamBtn=$("saveDefaultTeamBtn");if(saveDefaultTeamBtn)saveDefaultTeamBtn.addEventListener("click",saveDefaultTeamForRegion);
+        if($("scheduleRegion"))$("scheduleRegion").addEventListener("change",applyDefaultTeamForRegion);
+        if($("scheduleDate"))$("scheduleDate").addEventListener("change",applyDefaultTeamForRegion);
+
         async function saveSchedule(event) {
 
             event.preventDefault();
@@ -5632,6 +5674,7 @@ function getColetasFiltradasAtuais() {
 
             const motorista_id =
                 $("scheduleDriver").value;
+            const ajudante_id = $("scheduleHelper")?.value || null;
 
 
             if (!data || !regiao_id || !motorista_id) {
@@ -5654,6 +5697,7 @@ function getColetasFiltradasAtuais() {
                         data,
                         regiao_id,
                         motorista_id,
+                        ajudante_id,
                         atualizado_em: new Date().toISOString()
                     },
                     {
@@ -7021,6 +7065,9 @@ $("btnMarcarSelecionadasFeitas")
         "click",
         marcarColetasSelecionadasFeitas
     );
+
+const concluirAntigasBtn = $("btnConcluirPendentesAntigas");
+if(concluirAntigasBtn) concluirAntigasBtn.addEventListener("click", concluirPendentesDiasAnteriores);
 
 
         // Eventos do módulo de rotas
